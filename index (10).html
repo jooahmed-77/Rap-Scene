@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rap Scene (RS) — Luxury Streetwear</title>
+  <meta name="description" content="Rap Scene (RS) — 3D Streetwear & Liquid Glass Store." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="store.js" defer></script>
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <div class="bg-3d" aria-hidden="true"><span class="bg-cube" style="--s:90px;--x:6%;--y:22%;--t:28s"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="bg-cube" style="--s:60px;--x:88%;--y:12%;--t:22s"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="bg-cube" style="--s:120px;--x:80%;--y:55%;--t:36s"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="bg-cube" style="--s:50px;--x:14%;--y:70%;--t:19s"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="bg-cube" style="--s:70px;--x:48%;--y:86%;--t:31s"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="bg-cube" style="--s:40px;--x:60%;--y:32%;--t:17s"><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+  <!-- 1) 3D Revolver Intro Overlay -->
+  <div id="intro">
+    <canvas id="introCanvas"></canvas>
+    <div id="barT"></div>
+    <div id="barB"></div>
+    <button id="skip" type="button">skip [esc]</button>
+    <div id="flash"></div>
+  </div>
+
+  <!-- 2) Header -->
+  <header class="site-header">
+    <div class="header-inner liquid">
+      <div class="brand-group">
+        <a href="#orbitSection" class="brand-logo">
+          <span class="brand-dot"></span>
+          <span>Rap Scene</span>
+          <span class="brand-abbr">RS</span>
+        </a>
+        <button id="replayBtn" type="button" class="ghost-btn">Replay Intro</button>
+      </div>
+      <nav class="nav-links">
+        <a href="#orbitSection">3D Orbit</a>
+        <a href="#railSection">Rail</a>
+        <a href="#catalogSection">Shop</a>
+      </nav>
+      <div class="header-actions">
+        <a id="authBtn" href="login.html?next=index.html" class="ghost-btn">Log in</a>
+        <a href="#catalogSection" class="ghost-btn">Products &darr;</a>
+        <button id="openCartBtn" type="button" class="accent-btn">
+          <span>Bag</span>
+          <span id="bagCount" class="count-pill">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 2.5) Hero Banner -->
+  <section id="heroBanner" class="hero-banner" aria-label="Rap Scene — New Drop">
+    <div class="hero-banner-bg" aria-hidden="true"></div>
+    <div class="hero-banner-img hero-banner-placeholder" role="img" aria-label="Rap Scene luxury streetwear new drop"></div>
+  </section>
+
+  <!-- 3) Top 3D Floating & Orbiting Apparel Stage -->
+  <section id="orbitSection" class="orbit-stage" aria-label="3D Floating Apparel Orbit">
+    <canvas id="orbitCanvas"></canvas>
+    <div class="stage-overlay">
+      <div class="stage-top-row">
+        <div class="stage-tag liquid">3D Floating &amp; Orbiting Stage &middot; Drag or Click Piece</div>
+        <div class="stage-arrows">
+          <button id="prevOrbitBtn" type="button" class="circle-arrow liquid" aria-label="Previous piece">&larr;</button>
+          <button id="nextOrbitBtn" type="button" class="circle-arrow liquid" aria-label="Next piece">&rarr;</button>
+        </div>
+      </div>
+      <div class="stage-focus-bar liquid">
+        <div>
+          <div class="stage-meta-top">
+            <span id="stageNum" class="stage-idx">01 / 06</span>
+            <span id="stageCat" class="stage-cat">HOODIES</span>
+            <span id="stageColorPill" class="stage-color-pill"></span>
+          </div>
+          <h1 id="stageName" class="stage-title">Heavyweight Boxy Hoodie</h1>
+          <p id="stageCost" class="stage-price">1,250 EGP</p>
+        </div>
+        <div class="stage-btns">
+          <button id="stageOpenBtn" type="button" class="ghost-btn">View Details</button>
+          <button id="stageQuickAddBtn" type="button" class="light-btn">+ Add to Bag</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3.5) Clothing Rail -->
+  <section id="railSection" class="rail-section" aria-label="Clothing rail">
+    <div class="rail-head reveal">
+      <div class="eyebrow">New Season &middot; On The Rail</div>
+      <h2 class="section-heading">Pick a piece right off the rail.</h2>
+      <p class="section-sub">Drag the rail, nudge the hangers, tap any piece to open its full page.</p>
+    </div>
+    <div id="railViewport" class="rail-viewport"><div id="railTrack" class="rail-track"></div></div>
+  </section>
+
+  <!-- 4) Shopify-Style Liquid Glass Catalog -->
+  <main id="catalogSection" class="catalog-wrap">
+    <div class="catalog-head reveal">
+      <div>
+        <div class="eyebrow">Rap Scene Collection</div>
+        <h2 class="section-heading">All Pieces</h2>
+        <p class="section-sub">Browse real product cards in a Liquid Glass 3D layout. Click any piece to inspect full photos, switch colors, pick a size, and view closest recommendations.</p>
+      </div>
+      <div id="filterBar" class="filter-bar liquid">
+        <button type="button" data-cat="ALL" class="filter-btn active">ALL</button>
+        <button type="button" data-cat="HOODIES" class="filter-btn">HOODIES</button>
+        <button type="button" data-cat="PANTS" class="filter-btn">PANTS</button>
+        <button type="button" data-cat="TEES" class="filter-btn">TEES</button>
+        <button type="button" data-cat="OUTERWEAR" class="filter-btn">OUTERWEAR</button>
+      </div>
+    </div>
+    <div id="productsGrid" class="products-grid"></div>
+  </main>
+
+  <!-- 5) Product Detail View Modal + You May Also Like -->
+  <div id="detailModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-center">
+      <div class="detail-panel liquid">
+        <div class="detail-top">
+          <button id="backDetailBtn" type="button" class="ghost-btn">&larr; Back</button>
+          <div class="detail-crumb">Rap Scene &middot; <span id="detailCat">HOODIES</span></div>
+          <button id="closeDetailBtn" type="button" class="close-btn" aria-label="Close product view">&times;</button>
+        </div>
+        <div class="detail-grid">
+          <div>
+            <div class="main-photo-frame liquid"><img id="detailMainImg" src="" alt="" /></div>
+            <div id="detailThumbs" class="thumbs-row"></div>
+          </div>
+          <div>
+            <h2 id="detailTitle" class="detail-title"></h2>
+            <p id="detailPrice" class="detail-price"></p>
+            <p id="detailDesc" class="detail-desc"></p>
+            <div class="option-group">
+              <div class="option-label">Color: <span id="detailColorLabel"></span></div>
+              <div id="detailSwatches" class="swatches-wrap"></div>
+            </div>
+            <div class="option-group">
+              <div class="option-label">Size: <span id="detailSizeLabel">M</span></div>
+              <div id="detailSizes" class="sizes-grid">
+                <button type="button" data-sz="S" class="size-btn">S</button>
+                <button type="button" data-sz="M" class="size-btn active">M</button>
+                <button type="button" data-sz="L" class="size-btn">L</button>
+                <button type="button" data-sz="XL" class="size-btn">XL</button>
+              </div>
+            </div>
+            <div class="buy-actions">
+              <button id="detailAddBtn" type="button" class="secondary-action-btn">Add to Cart</button>
+              <button id="detailBuyNowBtn" type="button" class="accent-btn full-center">Buy Now</button>
+            </div>
+          </div>
+        </div>
+        <div class="related-section">
+          <div class="eyebrow">Closest Match</div>
+          <h3 class="related-heading">You May Also Like</h3>
+          <div id="relatedGrid" class="related-grid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6) Cart Drawer & Checkout Modal -->
+  <aside id="cartDrawer" class="cart-drawer liquid" aria-hidden="true">
+    <div class="drawer-top">
+      <div><h2 class="drawer-title">Your Bag</h2><p class="drawer-sub">Saved in browser &middot; Cash on Delivery</p></div>
+      <button id="closeCartBtn" type="button" class="close-btn" aria-label="Close bag">&times;</button>
+    </div>
+    <div id="cartList" class="cart-items"></div>
+    <div class="drawer-bottom">
+      <div class="drawer-total-row"><span>Total</span><strong id="cartTotal">0 EGP</strong></div>
+      <button id="goCheckoutBtn" type="button" class="accent-btn full-center" disabled>Proceed to Checkout</button>
+    </div>
+  </aside>
+
+  <div id="checkoutModal" class="checkout-backdrop" aria-hidden="true">
+    <div class="checkout-card liquid">
+      <div class="checkout-top">
+        <div class="eyebrow">Express Checkout</div>
+        <button id="closeCheckoutBtn" type="button" class="close-btn" aria-label="Close checkout">&times;</button>
+      </div>
+      <div id="checkoutFormBox">
+        <h3 class="checkout-heading">Delivery Details</h3>
+        <p id="checkoutSummary" class="checkout-summary"></p>
+        <form id="checkoutForm">
+          <div class="field-group"><label for="cName">Full Name</label><input id="cName" type="text" required placeholder="Your full name" /></div>
+          <div class="field-group"><label for="cPhone">Phone Number</label><input id="cPhone" type="tel" inputmode="numeric" maxlength="11" pattern="01[0-9]{9}" title="01xxxxxxxxx" required placeholder="01xxxxxxxxx" /></div>
+          <div class="field-group"><label for="cAddress">City &amp; Street Address</label><textarea id="cAddress" rows="2" required placeholder="Cairo / Giza / Alexandria..."></textarea></div>
+          <div class="field-group"><label for="cArea">Delivery Area</label><select id="cArea" required><option value="Cairo">Cairo</option><option value="Giza">Giza</option><option value="Alexandria">Alexandria</option><option value="Other">Other areas</option></select></div><div class="field-group"><label for="cDiscount">Discount Code (optional)</label><input id="cDiscount" type="text" maxlength="24" placeholder="Enter code" /></div><div class="field-group"><label for="cPay">Payment Method</label><select id="cPay" required></select></div>
+          <button type="submit" class="accent-btn full-center confirm-btn">Confirm Order</button>
+        </form>
+      </div>
+      <div id="checkoutDoneBox" class="checkout-done">
+        <h3 class="done-title">Order Confirmed</h3>
+        <p class="done-sub">We have received your order and will contact you soon.</p>
+        <div class="order-code-box"><span>Order Code</span><strong id="orderCodeText">#RS-0000</strong></div>
+        <button id="finishCheckoutBtn" type="button" class="light-btn full-w">Continue Shopping</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast liquid"></div>
+</body>
+</html>

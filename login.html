@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Log in — Rap Scene (RS)</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet" />
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#080808;color:#F2F0EB;font-family:Inter,system-ui,sans-serif;padding:20px}
+.card{width:100%;max-width:420px;background:linear-gradient(145deg,#1a1a1a,#111 60%,#080808);border:1px solid rgba(255,255,255,.1);border-radius:22px;padding:28px;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.brand{text-align:center;margin-bottom:18px}.brand b{font-family:'Space Grotesk',sans-serif;font-size:26px;display:block}.brand span{font-size:11px;letter-spacing:.3em;color:#A7A9AC}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:rgba(255,255,255,.06);border-radius:12px;padding:4px;margin-bottom:18px}
+.tabs button{border:0;background:none;color:#A7A9AC;padding:10px;border-radius:9px;font:600 13px Inter;cursor:pointer}.tabs button.on{background:#F2F0EB;color:#111}
+label{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#A7A9AC;margin:12px 0 5px}
+input,textarea{width:100%;padding:11px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:14px}
+input:focus,textarea:focus{outline:none;border-color:#A7A9AC}
+.pw{position:relative}.pw button{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;color:#A7A9AC;font-size:11px;cursor:pointer}
+.row{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:12px;color:#A7A9AC}.row label{margin:0;text-transform:none;letter-spacing:0;display:flex;gap:6px;align-items:center}.row input{width:auto}
+.btn{width:100%;margin-top:18px;padding:13px;border:0;border-radius:12px;background:#F2F0EB;color:#111;font:700 13px Inter;letter-spacing:.06em;cursor:pointer}.btn:disabled{opacity:.6}
+.err{margin-top:12px;color:#fca5a5;font-size:12px;min-height:16px}.hint{font-size:11px;color:#777;margin-top:4px}
+a{color:#F2F0EB}.back{display:block;text-align:center;margin-top:16px;font-size:12px;color:#A7A9AC}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="brand"><b>Rap Scene</b><span>RS · LUXURY STREETWEAR</span></div>
+  <div class="tabs"><button id="tabLogin" class="on" type="button">Log in</button><button id="tabReg" type="button">Create account</button></div>
+
+  <form id="loginForm" novalidate>
+    <label for="lId">Email or phone</label><input id="lId" autocomplete="username" required />
+    <label for="lPw">Password</label><div class="pw"><input id="lPw" type="password" autocomplete="current-password" required /><button type="button" data-eye="lPw">Show</button></div>
+    <div class="row"><label><input type="checkbox" id="lRem" checked /> Remember me</label><a href="#" id="forgot">Forgot password?</a></div>
+    <div class="err" id="lErr"></div>
+    <button class="btn" type="submit">LOG IN</button>
+  </form>
+
+  <form id="regForm" class="hide" novalidate>
+    <label for="rName">Full name</label><input id="rName" autocomplete="name" />
+    <label for="rEmail">Email</label><input id="rEmail" type="email" autocomplete="email" />
+    <label for="rPhone">Phone number</label><input id="rPhone" type="tel" inputmode="numeric" maxlength="11" placeholder="01xxxxxxxxx" autocomplete="tel" />
+    <label for="rAddr">Delivery address (optional)</label><textarea id="rAddr" rows="2" placeholder="City / Street / Building"></textarea>
+    <label for="rPw">Password</label><div class="pw"><input id="rPw" type="password" autocomplete="new-password" /><button type="button" data-eye="rPw">Show</button></div>
+    <div class="hint" id="strength">At least 8 characters, with letters and numbers.</div>
+    <label for="rPw2">Confirm password</label><input id="rPw2" type="password" autocomplete="new-password" />
+    <div class="row"><label><input type="checkbox" id="rTerms" /> I agree to the terms &amp; privacy policy</label></div>
+    <div class="err" id="rErr"></div>
+    <button class="btn" type="submit">CREATE ACCOUNT</button>
+  </form>
+  <a class="back" href="index.html">&larr; Back to store</a>
+</div>
+<script src="store.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const next=(()=>{const n=new URLSearchParams(location.search).get('next')||'index.html';return /^[\w./-]+$/.test(n)&&!n.includes('..')?n:'index.html';})();
+const show=reg=>{$('loginForm').classList.toggle('hide',reg);$('regForm').classList.toggle('hide',!reg);$('tabLogin').classList.toggle('on',!reg);$('tabReg').classList.toggle('on',reg);};
+(async()=>{try{await RS_DB.init([]);if(RS_DB.isAdmin())location.replace('admin.html');else if(RS_DB.currentUser())location.replace(next);}catch(e){$('lErr').textContent='Store server is not configured yet. Please try again later.';}})();
+$('tabLogin').onclick=()=>show(false);$('tabReg').onclick=()=>show(true);
+document.querySelectorAll('[data-eye]').forEach(b=>b.onclick=()=>{const i=$(b.dataset.eye);i.type=i.type==='password'?'text':'password';b.textContent=i.type==='password'?'Show':'Hide';});
+$('forgot').onclick=async e=>{e.preventDefault();const email=prompt('Enter the email address registered to your account:');if(!email)return;const er=$('lErr');er.textContent='Sending reset link…';try{const r=await fetch('/api/auth/forgot-password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})});const d=await r.json();if(!r.ok)throw Error(d.error||'Could not send reset link.');er.textContent=d.message||'If the email is registered, a reset link will be sent.';}catch(x){er.textContent=x.message;}};
+$('rPw').oninput=()=>{const v=$('rPw').value,ok=v.length>=8&&/[A-Za-z]/.test(v)&&/\d/.test(v);$('strength').style.color=ok?'#86efac':'#777';$('strength').textContent=ok?'Strong enough':'At least 8 characters, with letters and numbers.';};
+$('loginForm').onsubmit=async e=>{e.preventDefault();const er=$('lErr');er.textContent='';const id=$('lId').value.trim(),pw=$('lPw').value;if(!id||!pw){er.textContent='Enter your email/phone and password.';return;}try{try{await RS_DB.login(id,pw,$('lRem').checked);}catch(customerError){await RS_DB.adminLogin(id,pw);}location.href=RS_DB.isAdmin()?'admin.html':next;}catch(x){er.textContent=x.message||'Login failed.';}};
+$('regForm').onsubmit=async e=>{e.preventDefault();const er=$('rErr');er.textContent='';const n=$('rName').value.trim(),m=$('rEmail').value.trim(),p=$('rPhone').value.trim(),pw=$('rPw').value;if(n.length<3)return er.textContent='Enter your full name.';if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m))return er.textContent='Enter a valid email.';if(!/^01[0-9]{9}$/.test(p))return er.textContent='Phone must be 11 digits starting with 01.';if(pw.length<8||!/[A-Za-z]/.test(pw)||!/\d/.test(pw))return er.textContent='Password needs 8+ characters with letters and numbers.';if(pw!==$('rPw2').value)return er.textContent='Passwords do not match.';if(!$('rTerms').checked)return er.textContent='Please accept the terms to continue.';try{await RS_DB.register({name:n,phone:p,email:m,password:pw,address:$('rAddr').value});location.href=next;}catch(x){er.textContent=x.message;}};
+</script>
+</body></html>
