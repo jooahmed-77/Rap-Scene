@@ -180,7 +180,7 @@ app.get('/api/products', async (_req, res) => {
   const { data, error } = await db.from('rs_products').select('data').order('updated_at', { ascending: false });
   if (error) {
     console.error('Load products error:', error.message);
-    return fail(res, 500, 'Could not load products.');
+    return fail(res, 500, `Could not load products: ${error.message}`);
   }
   res.json((data || []).map(x => x.data));
 });
