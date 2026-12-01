@@ -479,7 +479,7 @@ app.post('/api/orders', auth, async (req, res) => {
 
 app.get('/api/admin/products', admin, async (_req, res) => {
   const { data, error } = await db.from('rs_products').select('data').order('updated_at', { ascending: false });
-  if (error) return fail(res, 500, 'Could not load products.');
+  if (error) return fail(res, 500, `Could not load products: ${error.message}`);
   res.json((data || []).map(x => x.data));
 });
 
