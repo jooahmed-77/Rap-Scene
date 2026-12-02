@@ -324,11 +324,13 @@ app.post('/api/orders', auth, async (req, res) => {
     if (stock < it.qty) {
       return fail(res, 409, `Not enough stock for ${p.title} (${c.name}, ${it.size}). Available: ${stock}.`);
     }
-    subtotal += Number(p.price) * it.qty;
+    const hasOffer = Boolean(p.offerActive && Number(p.offerPrice) > 0 && Number(p.offerPrice) < Number(p.price));
+    const unitPrice = hasOffer ? Number(p.offerPrice) : Number(p.price);
+    subtotal += unitPrice * it.qty;
     verified.push({
       id: p.id,
       title: p.title,
-      price: Number(p.price),
+      price: unitPrice,
       qty: it.qty,
       colorName: c.name.trim(),
       size: it.size,
@@ -443,6 +445,11 @@ app.put('/api/admin/products', admin, async (req, res) => {
       !p.colors.length
     ) {
       return fail(res, 400, 'A product is missing required fields.');
+    }
+    p.offerActive = Boolean(p.offerActive);
+    p.offerPrice = p.offerPrice !== null && p.offerPrice !== undefined && p.offerPrice !== '' ? Number(p.offerPrice) : null;
+    if (p.offerActive && (!(p.offerPrice > 0) || !(p.offerPrice < Number(p.price)))) {
+      return fail(res, 400, `Invalid offer price for ${p.title}.`);
     }
     p.colors = p.colors.map(c => ({ ...c, name: String(c.name || '').trim() }));
     p.sizes = p.sizes.map(s => String(s || '').trim().toUpperCase());
