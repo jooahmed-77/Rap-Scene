@@ -117,25 +117,19 @@
   const PRODUCTS = RS_DB.getProducts(SEED_PRODUCTS).map((p) => ({
     ...p,
     sizes: p.sizes && p.sizes.length ? p.sizes : ['S', 'M', 'L', 'XL'],
-    inventory: p.inventory && typeof p.inventory === 'object' ? p.inventory : {},
     fallback: fallbackSvg(String(p.title).toUpperCase().slice(0, 18), 'Rap Scene', '#1d212b', '#0b0d12', (p.colors[0] && p.colors[0].hex) || '#9ca3af')
   }));
 
-  function getStock(product, colorName, size) {
-    if (!product || !product.inventory) return 0;
-    const key = `${String(colorName || '').trim()}::${String(size || '').trim().toUpperCase()}`;
-    const raw = product.inventory[key];
-    const n = Number(raw);
-    return Number.isInteger(n) && n >= 0 ? n : 0;
-  }
+  const hasActiveOffer = (p) =>
+    Boolean(p && p.offerActive && Number(p.offerPrice) > 0 && Number(p.offerPrice) < Number(p.price));
 
-  function getTotalProductStock(product) {
-    if (!product || !product.inventory) return 0;
-    return Object.values(product.inventory).reduce((sum, v) => {
-      const n = Number(v);
-      return sum + (Number.isInteger(n) && n > 0 ? n : 0);
-    }, 0);
-  }
+  const getUnitPrice = (p) => (hasActiveOffer(p) ? Number(p.offerPrice) : Number(p.price || 0));
+
+  const formatPriceHtml = (p) => {
+    if (!hasActiveOffer(p)) return `${Number(p.price || 0).toLocaleString()} EGP`;
+    const pct = Math.round(((Number(p.price) - Number(p.offerPrice)) / Number(p.price)) * 100);
+    return `${Number(p.offerPrice).toLocaleString()} EGP <s style="opacity:.6;font-size:.82em;margin-inline-start:6px">${Number(p.price).toLocaleString()} EGP</s> <span style="font-size:.72em;padding:2px 6px;border-radius:6px;background:rgba(255,255,255,.14);margin-inline-start:4px">-${pct}%</span>`;
+  };
 
   // Filter buttons follow whatever categories exist in the catalog.
   (function buildFilters() {
@@ -157,6 +151,12 @@
     cart = [];
   }
 
+  // Sync cart prices with latest catalog offers
+  cart = cart.map((item) => {
+    const prod = PRODUCTS.find((p) => p.id === item.id);
+    return prod ? { ...item, price: getUnitPrice(prod), title: prod.title } : item;
+  });
+
   let currentFilter = 'ALL';
   let orbitActiveIdx = 0;
   let activeModalProductId = PRODUCTS[0].id;
@@ -168,7 +168,7 @@
     el.textContent = msg;
     el.style.opacity = '1';
     clearTimeout(el._t);
-    el._t = setTimeout(() => { el.style.opacity = '0'; }, 2400);
+    el._t = setTimeout(() => { el.style.opacity = '0'; }, 2100);
   }
 
   // Dynamic liquid sheen follow on pointer
@@ -225,21 +225,23 @@
 
     list.innerHTML = cart.map((item, idx) => {
       const prod = PRODUCTS.find((p) => p.id === item.id);
-      const maxStock = prod ? getStock(prod, item.colorName, item.size) : item.qty;
+      const oldPriceHtml = prod && hasActiveOffer(prod)
+        ? ` <s style="opacity:.55;font-size:10px">${(Number(prod.price) * item.qty).toLocaleString()} EGP</s>`
+        : '';
       return `
       <div class="cart-row liquid">
         <div class="row-left">
           <img src="${item.img}" alt="${item.title}" onerror="this.src='${item.fallback}'" />
           <div style="min-width: 0;">
             <div class="item-t">${item.title}</div>
-            <div class="item-m">${item.colorName} &middot; Size <strong>${item.size}</strong> (${maxStock} left)</div>
-            <div class="item-p">${(item.price * item.qty).toLocaleString()} EGP</div>
+            <div class="item-m">${item.colorName} &middot; Size <strong>${item.size}</strong></div>
+            <div class="item-p">${(item.price * item.qty).toLocaleString()} EGP${oldPriceHtml}</div>
           </div>
         </div>
         <div class="qty-box">
           <button type="button" data-qact="minus" data-qidx="${idx}">&minus;</button>
           <span>${item.qty}</span>
-          <button type="button" data-qact="plus" data-qidx="${idx}" ${item.qty >= maxStock ? 'disabled' : ''}>+</button>
+          <button type="button" data-qact="plus" data-qidx="${idx}">+</button>
         </div>
       </div>
     `;
@@ -248,20 +250,10 @@
     list.querySelectorAll('button').forEach((btn) => {
       btn.addEventListener('click', () => {
         const idx = Number(btn.dataset.qidx);
-        const item = cart[idx];
-        if (!item) return;
-        const prod = PRODUCTS.find((p) => p.id === item.id);
-        const maxStock = prod ? getStock(prod, item.colorName, item.size) : item.qty;
-
-        if (btn.dataset.qact === 'plus') {
-          if (item.qty >= maxStock) {
-            notify(`Only ${maxStock} left in stock for ${item.colorName} (${item.size}).`);
-            return;
-          }
-          item.qty += 1;
-        } else {
-          item.qty -= 1;
-          if (item.qty <= 0) cart.splice(idx, 1);
+        if (btn.dataset.qact === 'plus') cart[idx].qty += 1;
+        else {
+          cart[idx].qty -= 1;
+          if (cart[idx].qty <= 0) cart.splice(idx, 1);
         }
         renderCart();
       });
@@ -269,29 +261,18 @@
   }
 
   function addToCart(product, colorObj, size, triggerEl = null) {
-    const stock = getStock(product, colorObj.name, size);
-    if (stock <= 0) {
-      notify(`Out of stock for ${product.title} (${colorObj.name}, ${size}).`);
-      return false;
-    }
-
+    const unitPrice = getUnitPrice(product);
     const existing = cart.find(
       (c) => c.id === product.id && c.colorName === colorObj.name && c.size === size
     );
-    const currentQtyInCart = existing ? existing.qty : 0;
-
-    if (currentQtyInCart + 1 > stock) {
-      notify(`Only ${stock} available in stock for ${colorObj.name} (${size}).`);
-      return false;
-    }
-
     if (existing) {
+      existing.price = unitPrice;
       existing.qty += 1;
     } else {
       cart.push({
         id: product.id,
         title: product.title,
-        price: product.price,
+        price: unitPrice,
         colorName: colorObj.name,
         size,
         img: colorObj.img || product.image,
@@ -302,7 +283,6 @@
     renderCart();
     flyOrbToBag(triggerEl);
     notify(`Added ${product.title} (${size})`);
-    return true;
   }
 
   // ---------- Shopify Catalog Grid ----------
@@ -312,32 +292,30 @@
       ? PRODUCTS
       : PRODUCTS.filter((p) => p.category === currentFilter);
 
-    grid.innerHTML = list.map((p, idx) => {
-      const totalSt = getTotalProductStock(p);
-      return `
+    grid.innerHTML = list.map((p, idx) => `
       <article class="product-card liquid card-3d reveal" data-pid="${p.id}" style="--i:${idx}">
         <div class="product-img-box">
+          ${hasActiveOffer(p) ? '<span style="position:absolute;top:12px;left:12px;z-index:2;padding:4px 10px;border-radius:999px;background:#F2F0EB;color:#111;font-size:10px;font-weight:900;letter-spacing:.12em">OFFER</span>' : ''}
           <img src="${p.image}" alt="${p.title}" loading="lazy" onerror="this.src='${p.fallback}'" />
         </div>
         <div class="product-card-body">
           <div>
-            <div class="product-cat-line">${p.category} · ${totalSt > 0 ? `${totalSt} in stock` : 'Sold out'}</div>
+            <div class="product-cat-line">${p.category}</div>
             <div class="product-title-row">
               <h3 class="product-title">${p.title}</h3>
-              <span class="product-price">${p.price.toLocaleString()} EGP</span>
+              <span class="product-price">${formatPriceHtml(p)}</span>
             </div>
             <div class="swatch-dots">
               ${p.colors.map((c) => `<span class="swatch-dot" title="${c.name}" style="background:${c.hex};"></span>`).join('')}
             </div>
           </div>
           <div class="card-footer-actions">
-            <span>${totalSt > 0 ? 'Select color & size' : 'Out of stock'}</span>
+            <span>Select color &amp; size</span>
             <button type="button" class="ghost-btn" data-quick-open="${p.id}">View Piece &rarr;</button>
           </div>
         </div>
       </article>
-    `;
-    }).join('');
+    `).join('');
 
     observeReveals();
     grid.querySelectorAll('[data-quick-open]').forEach((btn) => {
@@ -381,7 +359,7 @@
       .map((p) => {
         let score = 0;
         if (p.category === targetProd.category) score += 100;
-        const priceDiff = Math.abs(p.price - targetProd.price);
+        const priceDiff = Math.abs(getUnitPrice(p) - getUnitPrice(targetProd));
         score += Math.max(0, 40 - priceDiff / 35);
         const sharedColors = p.colors.filter((c1) =>
           targetProd.colors.some((c2) => c2.name.toLowerCase() === c1.name.toLowerCase())
@@ -395,23 +373,6 @@
   }
 
   // ---------- Product Detail Modal ----------
-  function syncDetailStockUI() {
-    const prod = PRODUCTS.find((p) => p.id === activeModalProductId) || PRODUCTS[0];
-    const colorObj = prod.colors[activeColorIdx] || prod.colors[0];
-    const stock = getStock(prod, colorObj.name, activeSize);
-
-    if ($('detailSizeLabel')) {
-      $('detailSizeLabel').textContent = stock > 0 ? `${activeSize} · ${stock} left` : `${activeSize} · Out of stock`;
-    }
-    if ($('detailAddBtn')) {
-      $('detailAddBtn').disabled = stock <= 0;
-      $('detailAddBtn').textContent = stock > 0 ? 'Add to Bag' : 'Out of Stock';
-    }
-    if ($('detailBuyNowBtn')) {
-      $('detailBuyNowBtn').disabled = stock <= 0;
-    }
-  }
-
   function syncDetailColorUI() {
     const prod = PRODUCTS.find((p) => p.id === activeModalProductId) || PRODUCTS[0];
     const colorObj = prod.colors[activeColorIdx] || prod.colors[0];
@@ -445,8 +406,6 @@
         syncDetailColorUI();
       });
     });
-
-    syncDetailStockUI();
   }
 
   function openProductDetail(productId, colorIndex = 0) {
@@ -454,19 +413,16 @@
     if (!prod) return;
     activeModalProductId = prod.id;
     activeColorIdx = Math.min(colorIndex, prod.colors.length - 1);
-    const col = prod.colors[activeColorIdx] || prod.colors[0];
-    const firstInStockSize = prod.sizes.find((s) => getStock(prod, col.name, s) > 0);
-    activeSize = firstInStockSize || (prod.sizes.includes('M') ? 'M' : prod.sizes[0]);
+    activeSize = prod.sizes.includes('M') ? 'M' : prod.sizes[0];
+    $('detailSizes').innerHTML = prod.sizes.map((s) => `<button type="button" data-sz="${s}" class="size-btn">${s}</button>`).join('');
 
-    $('detailSizes').innerHTML = prod.sizes.map((s) => {
-      const st = getStock(prod, col.name, s);
-      return `<button type="button" data-sz="${s}" class="size-btn" title="${st > 0 ? `${st} in stock` : 'Out of stock'}">${s}</button>`;
-    }).join('');
-
-    $('detailCat').textContent = prod.category;
+    $('detailCat').innerHTML = hasActiveOffer(prod)
+      ? `${prod.category} &middot; <span style="padding:2px 7px;border-radius:999px;background:#F2F0EB;color:#111;font-size:10px">OFFER</span>`
+      : prod.category;
     $('detailTitle').textContent = prod.title;
-    $('detailPrice').textContent = `${prod.price.toLocaleString()} EGP`;
+    $('detailPrice').innerHTML = formatPriceHtml(prod);
     $('detailDesc').textContent = prod.description;
+    $('detailSizeLabel').textContent = activeSize;
 
     $('detailSizes').querySelectorAll('.size-btn').forEach((b) => {
       b.classList.toggle('active', b.dataset.sz === activeSize);
@@ -479,9 +435,9 @@
       <div class="related-card liquid" data-rel-id="${rel.id}">
         <img src="${rel.image}" alt="${rel.title}" onerror="this.src='${rel.fallback}'" />
         <div style="min-width: 0;">
-          <div class="rel-cat">${rel.category}</div>
+          <div class="rel-cat">${rel.category}${hasActiveOffer(rel) ? ' · OFFER' : ''}</div>
           <div class="rel-title">${rel.title}</div>
-          <div class="rel-price">${rel.price.toLocaleString()} EGP</div>
+          <div class="rel-price">${formatPriceHtml(rel)}</div>
         </div>
       </div>
     `).join('');
@@ -532,8 +488,8 @@
     const btn = e.target.closest('.size-btn');
     if (!btn) return;
     activeSize = btn.dataset.sz;
+    $('detailSizeLabel').textContent = activeSize;
     $('detailSizes').querySelectorAll('.size-btn').forEach((b) => b.classList.toggle('active', b === btn));
-    syncDetailStockUI();
   });
 
   $('detailAddBtn').addEventListener('click', (e) => {
@@ -545,8 +501,7 @@
   $('detailBuyNowBtn').addEventListener('click', (e) => {
     const prod = PRODUCTS.find((p) => p.id === activeModalProductId) || PRODUCTS[0];
     const colorObj = prod.colors[activeColorIdx] || prod.colors[0];
-    const added = addToCart(prod, colorObj, activeSize, e.currentTarget);
-    if (!added) return;
+    addToCart(prod, colorObj, activeSize, e.currentTarget);
     closeProductDetail();
     openCheckoutModal();
   });
@@ -667,7 +622,7 @@
     track.innerHTML = PRODUCTS.map((p, i) => `
       <button type="button" class="hanger" data-pid="${p.id}" style="--d:${(i * 0.37).toFixed(2)}s" aria-label="Open ${p.title}">
         <span class="hanger-hook"></span>
-        <span class="hanger-tag">${p.price.toLocaleString('en-US')} EGP</span>
+        <span class="hanger-tag">${hasActiveOffer(p) ? `OFFER · ${getUnitPrice(p).toLocaleString('en-US')} EGP` : `${Number(p.price || 0).toLocaleString('en-US')} EGP`}</span>
         <span class="hanger-body liquid"><img src="${p.colors[0].img || p.image}" alt="${p.title}" loading="lazy" onerror="this.src='${p.fallback}'" /></span>
         <span class="hanger-name">${p.title}</span>
         <span class="hanger-cat">${p.category}</span>
@@ -728,6 +683,7 @@
     const introCanvas = $('introCanvas');
     const orbitCanvas = $('orbitCanvas');
 
+    // --- 1) Full 3D Revolver Intro Renderer ---
     let introRenderer = null, introScene = null, introRaf = 0, introTl = null, introEnded = false;
     const cleanups = [];
 
@@ -761,7 +717,9 @@
 
     $('skip').addEventListener('click', endIntro);
     const onEsc = (e) => {
-      if (e.key === 'Escape' && !introEnded) endIntro();
+      if (e.key === 'Escape') {
+        if (!introEnded) endIntro();
+      }
     };
     document.addEventListener('keydown', onEsc);
     cleanups.push(() => document.removeEventListener('keydown', onEsc));
@@ -1229,6 +1187,7 @@
       endIntro();
     }
 
+    // --- 2) Top 3D Orbiting & Floating Product Stage ---
     const orbitRenderer = new THREE.WebGLRenderer({ canvas: orbitCanvas, antialias: true, alpha: true });
     orbitRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 700 ? 1.5 : 2));
     orbitRenderer.outputEncoding = THREE.sRGBEncoding;
@@ -1309,10 +1268,10 @@
     function syncOrbitHUD() {
       const p = PRODUCTS[orbitActiveIdx];
       $('stageNum').textContent = `${String(orbitActiveIdx + 1).padStart(2, '0')} / ${String(PRODUCTS.length).padStart(2, '0')}`;
-      $('stageCat').textContent = p.category;
+      $('stageCat').innerHTML = hasActiveOffer(p) ? `${p.category} · OFFER` : p.category;
       if ($('stageColorPill') && p.colors[0]) $('stageColorPill').textContent = p.colors[0].name;
       $('stageName').textContent = p.title;
-      $('stageCost').textContent = `${p.price.toLocaleString()} EGP`;
+      $('stageCost').innerHTML = formatPriceHtml(p);
     }
 
     function setOrbitIndex(idx) {
