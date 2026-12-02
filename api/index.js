@@ -450,14 +450,10 @@ app.put('/api/admin/products', admin, async (req, res) => {
     p.sizes = p.sizes.map(s => String(s || '').trim().toUpperCase());
     p.inventory = p.inventory && typeof p.inventory === 'object' && !Array.isArray(p.inventory) ? { ...p.inventory } : {};
 
-    for (const c of p.colors) {
-      for (const size of p.sizes) {
-        const k = `${c.name}::${size}`;
-        if (p.inventory[k] === undefined) p.inventory[k] = 0;
-        const val = Number(p.inventory[k]);
-        if (!Number.isInteger(val) || val < 0) return fail(res, 400, `Invalid stock for ${k}.`);
-        p.inventory[k] = val;
-      }
+    for (const [k, rawVal] of Object.entries(p.inventory)) {
+      const val = Number(rawVal);
+      if (!Number.isInteger(val) || val < 0) return fail(res, 400, `Invalid stock for ${k}.`);
+      p.inventory[k] = val;
     }
 
     upsertRows.push({
