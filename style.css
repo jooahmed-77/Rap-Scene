@@ -176,12 +176,14 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  flex-wrap: wrap;
 }
 
 .brand-group, .header-actions {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-wrap: wrap;
 }
 
 .brand-logo {
@@ -219,6 +221,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  white-space: nowrap;
 }
 
 .ghost-btn:hover {
@@ -264,6 +267,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  white-space: nowrap;
   box-shadow: 0 10px 24px rgba(212, 255, 0, 0.25);
 }
 
@@ -365,6 +369,7 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 
 .stage-focus-bar {
@@ -391,6 +396,7 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
   font-size: 11px;
   font-weight: 700;
 }
@@ -450,6 +456,7 @@ body {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .light-btn:hover {
@@ -508,6 +515,7 @@ body {
   align-items: center;
   gap: 4px;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   max-width: 100%;
 }
 
@@ -523,6 +531,7 @@ body {
   text-transform: uppercase;
   cursor: pointer;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .filter-btn.active {
@@ -550,6 +559,7 @@ body {
   display: flex;
   flex-direction: column;
   cursor: pointer;
+  min-width: 0;
 }
 
 .product-img-box {
@@ -613,6 +623,7 @@ body {
   display: flex;
   align-items: center;
   gap: 7px;
+  flex-wrap: wrap;
   margin-top: 8px;
 }
 
@@ -709,6 +720,7 @@ body {
   font-size: 16px;
   font-weight: 700;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 .close-btn:hover {
@@ -831,6 +843,10 @@ body {
   gap: 8px;
 }
 
+@media (max-width: 359px) {
+  .sizes-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
 .size-btn {
   padding: 10px;
   border-radius: 12px;
@@ -907,6 +923,7 @@ body {
   align-items: center;
   gap: 12px;
   cursor: pointer;
+  min-width: 0;
 }
 
 .related-card img {
@@ -1044,6 +1061,7 @@ body {
   height: 62px;
   object-fit: cover;
   border-radius: 10px;
+  flex-shrink: 0;
 }
 
 .item-t {
@@ -1076,6 +1094,7 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 10px;
   padding: 3px 6px;
+  flex-shrink: 0;
 }
 
 .qty-box button {
@@ -1107,6 +1126,7 @@ body {
   align-items: center;
   justify-content: center;
   padding: 16px;
+  overflow-y: auto;
 }
 
 .checkout-backdrop.open {
@@ -1254,7 +1274,7 @@ body {
 
 .rail-section { padding: 64px 0 28px; }
 .rail-head { max-width: 1280px; margin: 0 auto 18px; padding: 0 16px; }
-.rail-viewport { position: relative; overflow-x: auto; overflow-y: hidden; perspective: 1100px; padding: 10px 0 40px; cursor: grab; scrollbar-width: thin; scrollbar-color: #d4ff00 transparent; }
+.rail-viewport { position: relative; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; perspective: 1100px; padding: 10px 0 40px; cursor: grab; scrollbar-width: thin; scrollbar-color: #d4ff00 transparent; }
 .rail-viewport.grab { cursor: grabbing; user-select: none; }
 .rail-track { position: relative; display: flex; gap: 26px; width: max-content; min-width: 100%; padding: 46px 44px 10px; justify-content: center; }
 .rail-track::before { content: ""; position: absolute; left: 0; right: 0; top: 36px; height: 12px; border-radius: 12px; background: linear-gradient(180deg, #e2e8f0, #64748b 55%, #1e293b); box-shadow: 0 14px 24px rgba(0,0,0,.6), 0 0 26px rgba(212,255,0,.3); }
@@ -1298,17 +1318,23 @@ body { background: radial-gradient(circle at 12% 10%, rgba(212,255,0,.10), trans
 .cart-drawer { visibility: hidden; transition: transform .42s cubic-bezier(.22,1,.36,1), visibility 0s linear .42s; }
 .cart-drawer.open { visibility: visible; transition: transform .42s cubic-bezier(.22,1,.36,1), visibility 0s; }
 
-/* ================= v3: phones only (desktop untouched) ================= */
+/* ================= v3: responsive all screens (buttons visible & mobile-safe) ================= */
 @media (max-width: 639px) {
   .site-header { padding: 8px 10px; }
   .header-inner { padding: 8px 10px; border-radius: 14px; gap: 6px; }
   .brand-logo { font-size: 15px; gap: 5px; }
   .brand-dot { width: 7px; height: 7px; }
-  #replayBtn, .header-actions .ghost-btn { display: none; }
+  #replayBtn, .header-actions .ghost-btn {
+    display: inline-flex;
+    padding: 6px 8px;
+    font-size: 8.5px;
+    border-radius: 9px;
+    gap: 4px;
+  }
   .ghost-btn { padding: 6px 9px; font-size: 9px; border-radius: 9px; }
-  .accent-btn { padding: 7px 11px; font-size: 9px; border-radius: 10px; gap: 5px; }
+  .accent-btn { padding: 7px 10px; font-size: 9px; border-radius: 10px; gap: 5px; }
   .count-pill { padding: 1px 6px; font-size: 9px; }
-  .orbit-stage { height: min(64vh, 470px); min-height: 400px; }
+  .orbit-stage { height: min(64vh, 470px); min-height: 410px; }
   .stage-overlay { padding: 6px 10px 12px; }
   .stage-tag { font-size: 8px; padding: 5px 9px; letter-spacing: .05em; }
   .circle-arrow { width: 30px; height: 30px; font-size: 12px; }
@@ -1321,7 +1347,7 @@ body { background: radial-gradient(circle at 12% 10%, rgba(212,255,0,.10), trans
   .stage-btns .ghost-btn, .stage-btns .light-btn { flex: 1; justify-content: center; padding: 8px 10px; font-size: 9px; border-radius: 10px; }
   .rail-section { padding: 34px 0 14px; }
   .rail-head { padding: 0 12px; margin-bottom: 8px; }
-  .rail-track { gap: 14px; padding: 40px 18px 8px; }
+  .rail-track { gap: 14px; padding: 40px 18px 8px; justify-content: flex-start; }
   .hanger { width: 112px; }
   .hanger-hook { width: 16px; height: 22px; }
   .hanger-tag { font-size: 8px; top: 62px; padding: 3px 6px; }
@@ -1343,7 +1369,7 @@ body { background: radial-gradient(circle at 12% 10%, rgba(212,255,0,.10), trans
   .product-price { font-size: 11px; }
   .swatch-dots { margin-top: 5px; gap: 5px; }
   .swatch-dot { width: 10px; height: 10px; }
-  .card-footer-actions { padding-top: 6px; }
+  .card-footer-actions { padding-top: 6px; flex-wrap: wrap; }
   .card-footer-actions span { display: none; }
   .card-footer-actions .ghost-btn { width: 100%; justify-content: center; }
   .modal-backdrop { padding: 8px; }
@@ -1377,6 +1403,11 @@ body { background: radial-gradient(circle at 12% 10%, rgba(212,255,0,.10), trans
   .field-group input, .field-group textarea { padding: 8px 10px; font-size: 12px; }
   .toast { top: 58px; font-size: 10px; padding: 7px 13px; max-width: 90vw; text-align: center; }
   #skip { font-size: 9px; padding: 8px 11px; }
+}
+
+@media (max-width: 380px) {
+  .products-grid { grid-template-columns: 1fr; }
+  .header-inner { justify-content: center; }
 }
 
 /* ================= v5: Luxury Streetwear palette ================= */
