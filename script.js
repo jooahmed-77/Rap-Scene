@@ -117,8 +117,25 @@
   const PRODUCTS = RS_DB.getProducts(SEED_PRODUCTS).map((p) => ({
     ...p,
     sizes: p.sizes && p.sizes.length ? p.sizes : ['S', 'M', 'L', 'XL'],
+    inventory: p.inventory && typeof p.inventory === 'object' ? p.inventory : {},
     fallback: fallbackSvg(String(p.title).toUpperCase().slice(0, 18), 'Rap Scene', '#1d212b', '#0b0d12', (p.colors[0] && p.colors[0].hex) || '#9ca3af')
   }));
+
+  function getStock(product, colorName, size) {
+    if (!product || !product.inventory) return 0;
+    const key = `${String(colorName || '').trim()}::${String(size || '').trim().toUpperCase()}`;
+    const raw = product.inventory[key];
+    const n = Number(raw);
+    return Number.isInteger(n) && n >= 0 ? n : 0;
+  }
+
+  function getTotalProductStock(product) {
+    if (!product || !product.inventory) return 0;
+    return Object.values(product.inventory).reduce((sum, v) => {
+      const n = Number(v);
+      return sum + (Number.isInteger(n) && n > 0 ? n : 0);
+    }, 0);
+  }
 
   // Filter buttons follow whatever categories exist in the catalog.
   (function buildFilters() {
@@ -130,8 +147,6 @@
 
   // ---------- DOM & App State ----------
   const $ = (id) => document.getElementById(id);
-  // NOTE: the OS 'reduce motion' flag is ignored on purpose. Windows turns it on whenever
-  // 'Show animations' is off, which silently killed the intro on desktop. Skip button stays.
   const reducedMotion = false;
 
   let cart = [];
@@ -153,7 +168,7 @@
     el.textContent = msg;
     el.style.opacity = '1';
     clearTimeout(el._t);
-    el._t = setTimeout(() => { el.style.opacity = '0'; }, 2100);
+    el._t = setTimeout(() => { el.style.opacity = '0'; }, 2400);
   }
 
   // Dynamic liquid sheen follow on pointer
@@ -208,31 +223,45 @@
       return;
     }
 
-    list.innerHTML = cart.map((item, idx) => `
+    list.innerHTML = cart.map((item, idx) => {
+      const prod = PRODUCTS.find((p) => p.id === item.id);
+      const maxStock = prod ? getStock(prod, item.colorName, item.size) : item.qty;
+      return `
       <div class="cart-row liquid">
         <div class="row-left">
           <img src="${item.img}" alt="${item.title}" onerror="this.src='${item.fallback}'" />
           <div style="min-width: 0;">
             <div class="item-t">${item.title}</div>
-            <div class="item-m">${item.colorName} &middot; Size <strong>${item.size}</strong></div>
+            <div class="item-m">${item.colorName} &middot; Size <strong>${item.size}</strong> (${maxStock} left)</div>
             <div class="item-p">${(item.price * item.qty).toLocaleString()} EGP</div>
           </div>
         </div>
         <div class="qty-box">
           <button type="button" data-qact="minus" data-qidx="${idx}">&minus;</button>
           <span>${item.qty}</span>
-          <button type="button" data-qact="plus" data-qidx="${idx}">+</button>
+          <button type="button" data-qact="plus" data-qidx="${idx}" ${item.qty >= maxStock ? 'disabled' : ''}>+</button>
         </div>
       </div>
-    `).join('');
+    `;
+    }).join('');
 
     list.querySelectorAll('button').forEach((btn) => {
       btn.addEventListener('click', () => {
         const idx = Number(btn.dataset.qidx);
-        if (btn.dataset.qact === 'plus') cart[idx].qty += 1;
-        else {
-          cart[idx].qty -= 1;
-          if (cart[idx].qty <= 0) cart.splice(idx, 1);
+        const item = cart[idx];
+        if (!item) return;
+        const prod = PRODUCTS.find((p) => p.id === item.id);
+        const maxStock = prod ? getStock(prod, item.colorName, item.size) : item.qty;
+
+        if (btn.dataset.qact === 'plus') {
+          if (item.qty >= maxStock) {
+            notify(`Only ${maxStock} left in stock for ${item.colorName} (${item.size}).`);
+            return;
+          }
+          item.qty += 1;
+        } else {
+          item.qty -= 1;
+          if (item.qty <= 0) cart.splice(idx, 1);
         }
         renderCart();
       });
@@ -240,9 +269,22 @@
   }
 
   function addToCart(product, colorObj, size, triggerEl = null) {
+    const stock = getStock(product, colorObj.name, size);
+    if (stock <= 0) {
+      notify(`Out of stock for ${product.title} (${colorObj.name}, ${size}).`);
+      return false;
+    }
+
     const existing = cart.find(
       (c) => c.id === product.id && c.colorName === colorObj.name && c.size === size
     );
+    const currentQtyInCart = existing ? existing.qty : 0;
+
+    if (currentQtyInCart + 1 > stock) {
+      notify(`Only ${stock} available in stock for ${colorObj.name} (${size}).`);
+      return false;
+    }
+
     if (existing) {
       existing.qty += 1;
     } else {
@@ -260,6 +302,7 @@
     renderCart();
     flyOrbToBag(triggerEl);
     notify(`Added ${product.title} (${size})`);
+    return true;
   }
 
   // ---------- Shopify Catalog Grid ----------
@@ -269,14 +312,16 @@
       ? PRODUCTS
       : PRODUCTS.filter((p) => p.category === currentFilter);
 
-    grid.innerHTML = list.map((p, idx) => `
+    grid.innerHTML = list.map((p, idx) => {
+      const totalSt = getTotalProductStock(p);
+      return `
       <article class="product-card liquid card-3d reveal" data-pid="${p.id}" style="--i:${idx}">
         <div class="product-img-box">
           <img src="${p.image}" alt="${p.title}" loading="lazy" onerror="this.src='${p.fallback}'" />
         </div>
         <div class="product-card-body">
           <div>
-            <div class="product-cat-line">${p.category}</div>
+            <div class="product-cat-line">${p.category} · ${totalSt > 0 ? `${totalSt} in stock` : 'Sold out'}</div>
             <div class="product-title-row">
               <h3 class="product-title">${p.title}</h3>
               <span class="product-price">${p.price.toLocaleString()} EGP</span>
@@ -286,12 +331,13 @@
             </div>
           </div>
           <div class="card-footer-actions">
-            <span>Select color &amp; size</span>
+            <span>${totalSt > 0 ? 'Select color & size' : 'Out of stock'}</span>
             <button type="button" class="ghost-btn" data-quick-open="${p.id}">View Piece &rarr;</button>
           </div>
         </div>
       </article>
-    `).join('');
+    `;
+    }).join('');
 
     observeReveals();
     grid.querySelectorAll('[data-quick-open]').forEach((btn) => {
@@ -349,6 +395,23 @@
   }
 
   // ---------- Product Detail Modal ----------
+  function syncDetailStockUI() {
+    const prod = PRODUCTS.find((p) => p.id === activeModalProductId) || PRODUCTS[0];
+    const colorObj = prod.colors[activeColorIdx] || prod.colors[0];
+    const stock = getStock(prod, colorObj.name, activeSize);
+
+    if ($('detailSizeLabel')) {
+      $('detailSizeLabel').textContent = stock > 0 ? `${activeSize} · ${stock} left` : `${activeSize} · Out of stock`;
+    }
+    if ($('detailAddBtn')) {
+      $('detailAddBtn').disabled = stock <= 0;
+      $('detailAddBtn').textContent = stock > 0 ? 'Add to Bag' : 'Out of Stock';
+    }
+    if ($('detailBuyNowBtn')) {
+      $('detailBuyNowBtn').disabled = stock <= 0;
+    }
+  }
+
   function syncDetailColorUI() {
     const prod = PRODUCTS.find((p) => p.id === activeModalProductId) || PRODUCTS[0];
     const colorObj = prod.colors[activeColorIdx] || prod.colors[0];
@@ -382,6 +445,8 @@
         syncDetailColorUI();
       });
     });
+
+    syncDetailStockUI();
   }
 
   function openProductDetail(productId, colorIndex = 0) {
@@ -389,14 +454,19 @@
     if (!prod) return;
     activeModalProductId = prod.id;
     activeColorIdx = Math.min(colorIndex, prod.colors.length - 1);
-    activeSize = prod.sizes.includes('M') ? 'M' : prod.sizes[0];
-    $('detailSizes').innerHTML = prod.sizes.map((s) => `<button type="button" data-sz="${s}" class="size-btn">${s}</button>`).join('');
+    const col = prod.colors[activeColorIdx] || prod.colors[0];
+    const firstInStockSize = prod.sizes.find((s) => getStock(prod, col.name, s) > 0);
+    activeSize = firstInStockSize || (prod.sizes.includes('M') ? 'M' : prod.sizes[0]);
+
+    $('detailSizes').innerHTML = prod.sizes.map((s) => {
+      const st = getStock(prod, col.name, s);
+      return `<button type="button" data-sz="${s}" class="size-btn" title="${st > 0 ? `${st} in stock` : 'Out of stock'}">${s}</button>`;
+    }).join('');
 
     $('detailCat').textContent = prod.category;
     $('detailTitle').textContent = prod.title;
     $('detailPrice').textContent = `${prod.price.toLocaleString()} EGP`;
     $('detailDesc').textContent = prod.description;
-    $('detailSizeLabel').textContent = activeSize;
 
     $('detailSizes').querySelectorAll('.size-btn').forEach((b) => {
       b.classList.toggle('active', b.dataset.sz === activeSize);
@@ -462,8 +532,8 @@
     const btn = e.target.closest('.size-btn');
     if (!btn) return;
     activeSize = btn.dataset.sz;
-    $('detailSizeLabel').textContent = activeSize;
     $('detailSizes').querySelectorAll('.size-btn').forEach((b) => b.classList.toggle('active', b === btn));
+    syncDetailStockUI();
   });
 
   $('detailAddBtn').addEventListener('click', (e) => {
@@ -475,7 +545,8 @@
   $('detailBuyNowBtn').addEventListener('click', (e) => {
     const prod = PRODUCTS.find((p) => p.id === activeModalProductId) || PRODUCTS[0];
     const colorObj = prod.colors[activeColorIdx] || prod.colors[0];
-    addToCart(prod, colorObj, activeSize, e.currentTarget);
+    const added = addToCart(prod, colorObj, activeSize, e.currentTarget);
+    if (!added) return;
     closeProductDetail();
     openCheckoutModal();
   });
@@ -529,7 +600,6 @@
 
   $('checkoutForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const total = cart.reduce((s, it) => s + it.price * it.qty, 0);
     const user = RS_DB.currentUser();
     const name = $('cName').value.trim(), phone = $('cPhone').value.trim(), address = $('cAddress').value.trim();
     const payOpt = $('cPay').selectedOptions[0];
@@ -658,7 +728,6 @@
     const introCanvas = $('introCanvas');
     const orbitCanvas = $('orbitCanvas');
 
-    // --- 1) Full 3D Revolver Intro Renderer (Laptop & Mobile Synchronized) ---
     let introRenderer = null, introScene = null, introRaf = 0, introTl = null, introEnded = false;
     const cleanups = [];
 
@@ -692,11 +761,7 @@
 
     $('skip').addEventListener('click', endIntro);
     const onEsc = (e) => {
-      if (e.key === 'Escape') {
-        if (!introEnded) endIntro();
-        else {
-        }
-      }
+      if (e.key === 'Escape' && !introEnded) endIntro();
     };
     document.addEventListener('keydown', onEsc);
     cleanups.push(() => document.removeEventListener('keydown', onEsc));
@@ -729,7 +794,6 @@
       const cam = { x: 3.2, y: 0.2, z: zShot + 2.5 };
       const look = { x: -1.2, y: -0.3, z: 0 };
 
-      // Studio reflections
       const envScene = new THREE.Scene();
       envScene.background = new THREE.Color(0x020203);
       const panel = (w, h, c, x, y, z, rx, ry) => {
@@ -868,7 +932,6 @@
       rod.rotation.z = Math.PI / 2;
       add(new THREE.SphereGeometry(0.05, 16, 12), blued, 1.98, -0.05, 0);
 
-      // 3D word cubes
       const visH = 2 * Z_T * Math.tan(THREE.MathUtils.degToRad(iCam.fov / 2));
       const worldW = 8;
       const fitScale = () => Math.min(visH * iCam.aspect * 0.86, worldW) / worldW;
@@ -939,7 +1002,6 @@
       }
       placeText(0);
 
-      // Gunshot VFX
       const radial = (stops, size) => {
         const c = document.createElement('canvas');
         c.width = c.height = size;
@@ -1167,7 +1229,6 @@
       endIntro();
     }
 
-    // --- 2) Top 3D Orbiting & Floating Product Stage ---
     const orbitRenderer = new THREE.WebGLRenderer({ canvas: orbitCanvas, antialias: true, alpha: true });
     orbitRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 700 ? 1.5 : 2));
     orbitRenderer.outputEncoding = THREE.sRGBEncoding;
